@@ -54,13 +54,13 @@
   niva1.fel2 = function (u) { return 'Regeln är ' + u.tal + '.'; };
 
   /* ------------------------------------------------------------------
-     NIVÅ 2 – "Hur många rutor har figure N?" (N ligger utanför bilden)
+     NIVÅ 2 – "Hur många rutor har figur N?" (N ligger utanför bilden)
      Mönstret ritas för n = 1..3, frågan gäller plats p (8–20).
      ------------------------------------------------------------------ */
   var niva2 = {
     nr: 2, namn: 'Nivå 2', typ: 'plats', visat: 3,
     intro: 'Nivå 2. Använd regeln och räkna ut.',
-    fragaText: 'Hur många rutor har figure N?',
+    fragaText: 'Hur många rutor har figur N?',
     fel1: 'Inte den. Använd regeln, inte bilderna.',
     uppgifter: [
       { a: 2, b: 1, p: 12, fel: [24, 26] },

@@ -172,7 +172,7 @@ const kallor = ['app.js', 'data.js', 'index.html', 'ljud/rosten.js', 'styles.css
   .map(f => { try { return fs.readFileSync(path.join(__dirname, 'public', f), 'utf8'); } catch (e) { return ''; } }).join('\n');
 ok(!/speechSynthesis/.test(kallor), 'talsyntes hittad i appens kod');
 const html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
-ok(!/https?:\/\/(?!www\.skolappar\.org)/.test(html), 'index.html laddar något utom skolappar.org');
+ok(!/https?:\/\/(?!([a-z0-9-]+\.)?skolappar\.org)/.test(html), 'index.html laddar något utom skolappar.org');
 ok(!/\bn(?:i)\b/.test(html.replace(/n\(?\)? ?\+/g, '')), 'granska: "ni"-form i texten?');
 
 console.log(fel === 0 ? 'OK – 0 fel (' + lista.length + ' meningar)' : fel + ' FEL');

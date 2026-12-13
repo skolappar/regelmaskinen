@@ -45,19 +45,33 @@ function layout() {
   rita(r.width, r.height);
 }
 
-function ritaRutor(cx, cy, antal, cell, ink, papper, gron) {
-  const kol = Math.max(1, Math.ceil(Math.sqrt(antal)));
-  const rad = Math.ceil(antal / kol);
-  const bw = kol * cell, bh = rad * cell;
-  const x0 = cx - bw / 2, y0 = cy - bh / 2;
-  for (let k = 0; k < antal; k += 1) {
-    const i = k % kol, j = Math.floor(k / kol);
-    const x = x0 + i * cell, y = y0 + j * cell;
-    ctx.fillStyle = gron;
-    ctx.fillRect(x + 1.5, y + 1.5, cell - 3, cell - 3);
-    ctx.fillStyle = papper;
-    ctx.fillRect(x + cell * 0.32, y + cell * 0.32, cell * 0.36, cell * 0.36);
+/* Figure n of the rule a·n + b: a rows of n squares, then b squares in a row of their own
+   (a negative b takes squares off the last row). Every figure grows the same way – one more
+   square in each of the a rows – which is what the rule says. */
+function figurForm(a, b, k) {
+  const rader = [];
+  for (let r = 0; r < a; r += 1) rader.push(k);
+  if (b > 0) rader.push(b);
+  let ta = -Math.min(0, b);
+  for (let r = rader.length - 1; r >= 0 && ta > 0; r -= 1) {
+    const d = Math.min(ta, rader[r]); rader[r] -= d; ta -= d;
   }
+  return rader.filter(function (x) { return x > 0; });
+}
+
+function ritaRutor(cx, cy, rader, cell, papper, gron) {
+  const kol = Math.max.apply(null, rader.concat([1]));
+  const bw = kol * cell, bh = rader.length * cell;
+  const x0 = cx - bw / 2, y0 = cy - bh / 2;
+  rader.forEach(function (antal, j) {
+    for (let i = 0; i < antal; i += 1) {
+      const x = x0 + i * cell, y = y0 + j * cell;
+      ctx.fillStyle = gron;
+      ctx.fillRect(x + 1.5, y + 1.5, cell - 3, cell - 3);
+      ctx.fillStyle = papper;
+      ctx.fillRect(x + cell * 0.32, y + cell * 0.32, cell * 0.36, cell * 0.36);
+    }
+  });
   return { bw: bw, bh: bh };
 }
 
@@ -98,26 +112,38 @@ function rita(w, h) {
     return;
   }
 
-  /* talföljd / geometriskt mönster: visat antal bilder sida vid sida */
+  /* talföljd / geometriskt mönster: visat antal bilder, med samma rutstorlek i alla
+     så att tillväxten syns; på en smal skärm två och två */
   const visat = n.visat;
-  const margX = Math.max(24, w * 0.05), margTop = 24, margBot = 46;
-  const boxW = (w - 2 * margX) / visat;
-  const boxH = h - margTop - margBot;
+  const margX = Math.max(16, w * 0.04), margTop = 16, etikett = 50;
+  const former = [];
+  for (let k = 1; k <= visat; k += 1) former.push(figurForm(u.a, u.b, k));
+  const maxKol = Math.max.apply(null, former.map(function (f) { return Math.max.apply(null, f); }));
+  const maxRad = Math.max.apply(null, former.map(function (f) { return f.length; }));
+  let bast = null;
+  for (let c = 1; c <= visat; c += 1) {
+    const rg = Math.ceil(visat / c);
+    const bw = (w - 2 * margX) / c, bh = (h - margTop) / rg - etikett;
+    const cell = Math.min((bw - 18) / maxKol, (bh - 12) / maxRad, 58);
+    if (!bast || cell > bast.cell + 0.5) bast = { c: c, rg: rg, bw: bw, bh: bh, cell: cell };
+  }
+  const L = bast;
+  const radH = L.bh + etikett;
+  const y0 = Math.max(0, (h - L.rg * radH - margTop) / 2) + margTop;
   for (let k = 1; k <= visat; k += 1) {
     const antal = u.a * k + u.b;
-    const kol = Math.max(1, Math.ceil(Math.sqrt(antal)));
-    const rad = Math.ceil(antal / kol);
-    const cell = Math.min((boxW - 18) / kol, (boxH - 46) / rad, 58);
-    const cx = margX + (k - 0.5) * boxW;
-    const cy = margTop + (boxH - 40) / 2;
-    ritaRutor(cx, cy, antal, cell, ink, papper, gron);
+    const col = (k - 1) % L.c, row = Math.floor((k - 1) / L.c);
+    const iRad = Math.min(L.c, visat - row * L.c);
+    const cx = w / 2 + (col - (iRad - 1) / 2) * L.bw;
+    const top = y0 + row * radH;
+    ritaRutor(cx, top + L.bh / 2, former[k - 1], L.cell, papper, gron);
     ctx.fillStyle = ink;
     ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-    ctx.font = '700 ' + Math.max(13, Math.min(20, boxW / 7)) + 'px system-ui, sans-serif';
-    ctx.fillText(String(antal), cx, margTop + boxH - 16);
+    ctx.font = '700 ' + Math.max(15, Math.min(20, L.bw / 7)) + 'px system-ui, sans-serif';
+    ctx.fillText(String(antal), cx, top + L.bh + 22);
     ctx.fillStyle = damp;
-    ctx.font = '600 ' + Math.max(11, Math.min(15, boxW / 9)) + 'px system-ui, sans-serif';
-    ctx.fillText('n = ' + k, cx, h - 12);
+    ctx.font = '600 ' + Math.max(12, Math.min(15, L.bw / 9)) + 'px system-ui, sans-serif';
+    ctx.fillText('n = ' + k, cx, top + L.bh + 42);
   }
 }
 
